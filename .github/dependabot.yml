@@ -1,0 +1,26 @@
+version: 2
+updates:
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "fix"
+      include: "scope"
+    groups:
+      netty:
+        patterns:
+          - "io.netty:*"
+      bouncycastle:
+        patterns:
+          - "org.bouncycastle:*"
+      gradle-tooling:
+        patterns:
+          - "*"
+    ignore:
+      # Only 2.4.20-Beta1 patches CVE-2026-53914 (build-cache deserialization), which is only
+      # reachable by consuming untrusted remote build-cache entries. Don't pull in a beta for it.
+      - dependency-name: "org.jetbrains.kotlin:kotlin-gradle-plugin"
+        versions:
+          - "2.4.20-Beta*"
