@@ -1,16 +1,32 @@
 // Top-level build file where you can add configuration options common to all sub-projects/modules.
-// Security: force patched Bouncy Castle (CVE-2025-14813 GOST CTR keystream reuse, GHSA-574f-3g2m-x479).
-// bcprov-jdk18on is a transitive build-classpath dep via AGP/UTP (e.g. 1.79 vulnerable, needs >= 1.80.2, using 1.84).
+// Security: pin patched versions of the AGP/UTP build-tooling classpath. These are build-machine/CI
+// dependencies, not app runtime dependencies - nothing here is shipped in the APK, and netty is
+// pinned on the UTP configurations in app/build.gradle.
 buildscript {
     configurations.classpath {
         resolutionStrategy {
-            force("org.bouncycastle:bcprov-jdk18on:1.84")
+            // Bouncy Castle: CVE-2025-14813 (GOST CTR keystream reuse), CVE-2026-13506 (ASN.1
+            // nesting-depth guard reset), CVE-2026-8763 (Name Constraints bypass), CVE-2026-5598,
+            // CVE-2026-0636. bcprov/bcpkix/bcutil must move together - bcpkix pins the other two.
+            force("org.bouncycastle:bcprov-jdk18on:1.87",
+                  "org.bouncycastle:bcpkix-jdk18on:1.87",
+                  "org.bouncycastle:bcutil-jdk18on:1.87",
+                  // CVE-2026-102554: CompactHash* deserialization memory amplification.
+                  "com.google.guava:guava:33.8.0-jre",
+                  // CVE-2025-48924: uncontrolled recursion in ClassUtils.
+                  "org.apache.commons:commons-lang3:3.22.0",
+                  // CVE-2024-29371: insufficient validation in JWT parsing.
+                  "org.bitbucket.b_c:jose4j:0.9.7",
+                  // CVE-2021-33813: XXE in SAXBuilder.
+                  "org.jdom:jdom2:2.0.6.1",
+                  // CVE-2020-13956: malformed authority component picks wrong target host.
+                  "org.apache.httpcomponents:httpclient:4.5.14")
         }
     }
     dependencies {
         constraints {
-            classpath("org.bouncycastle:bcprov-jdk18on:1.84") {
-                because("CVE-2025-14813: GOST 28147 CTR reuses keystream after 255 blocks; patched in 1.80.2/1.81.1/1.84")
+            classpath("org.bouncycastle:bcprov-jdk18on:1.87") {
+                because("CVE-2025-14813 / CVE-2026-13506 / CVE-2026-8763: patched in 1.85+")
             }
         }
     }

@@ -46,3 +46,15 @@ dependencies {
     androidTestImplementation libs.ext.junit
     androidTestImplementation libs.espresso.core
 }
+
+// Security: AGP's Unified Test Platform resolves io.grpc:grpc-netty, which drags in netty 4.1.110.Final
+// (vulnerable to CVE-2026-75595 SNI bypass, CVE-2026-42583, CVE-2026-55831 and ~38 others).
+// These configurations only feed instrumentation-test tooling on the build machine - nothing is packaged
+// into the APK. netty-tcnative* is excluded because it uses its own 2.0.x version scheme.
+configurations.matching { it.name.startsWith("unified-test-platform") }.configureEach {
+    resolutionStrategy.eachDependency { details ->
+        if (details.requested.group == "io.netty" && !details.requested.name.startsWith("netty-tcnative")) {
+            details.useVersion("4.1.137.Final")
+        }
+    }
+}
